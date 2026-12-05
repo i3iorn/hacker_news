@@ -16,6 +16,7 @@ import dev.schrammel.hackernews.prefs.PreferenceClamp
 import dev.schrammel.hackernews.prefs.Preferences
 import dev.schrammel.hackernews.ui.SettingsDialog
 import dev.schrammel.hackernews.ui.StoryAdapter
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -103,7 +104,12 @@ class MainActivity : Activity() {
             readTimeout = 15000
         }
         try {
-            return conn.inputStream.bufferedReader().use { it.readText() }
+            if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                return conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                val errorMsg = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP ${conn.responseCode}"
+                throw IOException("HTTP ${conn.responseCode}: $errorMsg")
+            }
         } finally {
             conn.disconnect()
         }
