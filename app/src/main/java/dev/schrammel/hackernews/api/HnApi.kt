@@ -18,17 +18,25 @@ object HnApi {
     fun parse(json: String): List<Story> {
         val root = JSONObject(json)
         val hits = root.optJSONArray("hits") ?: JSONArray()
-        return (0 until hits.length()).map { i ->
-            val h = hits.getJSONObject(i)
-            Story(
-                id = h.optString("objectID"),
-                title = h.optString("title"),
-                url = h.optString("url").ifEmpty { null },
-                author = h.optString("author").ifEmpty { null },
-                points = h.optInt("points"),
-                comments = h.optInt("num_comments"),
-                createdAt = h.optString("created_at").ifEmpty { null }
-            )
+        val out = ArrayList<Story>(hits.length())
+        for (i in 0 until hits.length()) {
+            val h = hits.optJSONObject(i) ?: continue
+            try {
+                out.add(
+                    Story(
+                        id = h.optString("objectID"),
+                        title = h.optString("title").ifEmpty { "(untitled)" },
+                        url = h.optString("url").ifEmpty { null },
+                        author = h.optString("author").ifEmpty { null },
+                        points = h.optInt("points", 0),
+                        comments = h.optInt("num_comments", 0),
+                        createdAt = h.optString("created_at").ifEmpty { null }
+                    )
+                )
+            } catch (_: Exception) {
+                // Skip malformed entries rather than failing the whole list.
+            }
         }
+        return out
     }
 }

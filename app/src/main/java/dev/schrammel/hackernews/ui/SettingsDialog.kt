@@ -18,6 +18,7 @@ class SettingsDialog(
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        setCanceledOnTouchOutside(true)
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 24)
@@ -48,8 +49,13 @@ class SettingsDialog(
     }
 
     private fun save(minPointsField: EditText, pageSizeField: EditText) {
-        val minPoints = PreferenceClamp.minPoints(minPointsField.text.toString().toIntOrNull() ?: current.minPoints)
-        val pageSize = PreferenceClamp.pageSize(pageSizeField.text.toString().toIntOrNull() ?: current.pageSize)
+        val minPoints = PreferenceClamp.minPoints(
+            minPointsField.text.toString().toIntOrNull() ?: current.minPoints
+        )
+        val pageSize = PreferenceClamp.pageSize(
+            pageSizeField.text.toString().toIntOrNull() ?: current.pageSize
+        )
         onSave(SettingsSnapshot(minPoints, pageSize))
+        if (isShowing) dismiss()
     }
 }
