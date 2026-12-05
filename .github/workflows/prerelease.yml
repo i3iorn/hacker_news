@@ -33,6 +33,9 @@ jobs:
       - name: Grant execute permission to gradlew
         run: chmod +x ./gradlew
 
+      - name: Fix Windows line endings in gradlew
+        run: sed -i 's/\r$//' gradlew
+
       - name: Set up release keystore from secret
         run: |
           mkdir -p keystore
