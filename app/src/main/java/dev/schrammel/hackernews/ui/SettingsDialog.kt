@@ -16,6 +16,8 @@ class SettingsDialog(
 
     data class SettingsSnapshot(val minPoints: Int, val pageSize: Int)
 
+    private var isShowing = false
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         setCanceledOnTouchOutside(true)
@@ -56,6 +58,6 @@ class SettingsDialog(
             pageSizeField.text.toString().toIntOrNull() ?: current.pageSize
         )
         onSave(SettingsSnapshot(minPoints, pageSize))
-        if (isShowing) dismiss()
+        dismiss()
     }
 }
