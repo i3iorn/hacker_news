@@ -6,3 +6,5 @@ app/build/
 *.iml
 keystore/
 keystore.propertiesrelease.keystore
+release.keystore
+release.keystore.b64
