@@ -14,17 +14,6 @@ android {
         versionName = "0.1.0"
     }
 
-    signingConfigs {
-        create("release") {
-            storeFile = file("../keystore/release.keystore")
-            // Values are required only when the release keystore is present;
-            // read here but validated below before signing is applied.
-            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: ""
-            keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: ""
-            keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: ""
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = false
