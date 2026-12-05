@@ -16,10 +16,12 @@ android {
 
     signingConfigs {
         create("release") {
+            // All values must be provided via CI environment (GitHub secrets).
+            // No hardcoded defaults — builds fail fast if env vars are absent.
             storeFile = file("../keystore/release.keystore")
-            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: "changeme"
-            keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "release"
-            keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "changeme"
+            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")!!
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS")!!
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD")!!
         }
     }
 
