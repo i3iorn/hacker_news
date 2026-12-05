@@ -36,7 +36,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        installCrashHandler()
         prefs = Preferences(this)
         setContentView(buildLayout())
         loadStories()
@@ -143,20 +142,5 @@ class MainActivity : Activity() {
             conn.disconnect()
         }
     }
-
-    private fun installCrashHandler() {
-        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
-            try {
-                main.post {
-                    try {
-                        statusView.text = "Fatal: ${throwable.message ?: "unknown"}"
-                    } catch (_: Exception) {
-                        // UI may already be torn down; nothing more we can do safely.
-                    }
-                }
-            } catch (_: Exception) {
-                // UI thread may not be available.
-            }
-        }
-    }
 }
+
