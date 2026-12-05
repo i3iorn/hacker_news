@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var queryInput: EditText
     private lateinit var statusView: TextView
     private lateinit var listView: RecyclerView
+    private lateinit var storyAdapter: StoryAdapter
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var isLoading = false
@@ -67,6 +68,8 @@ class MainActivity : Activity() {
         listView = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
         }
+        storyAdapter = StoryAdapter()
+        listView.adapter = storyAdapter
         root.addView(bar)
         root.addView(statusView)
         root.addView(listView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
@@ -92,22 +95,28 @@ class MainActivity : Activity() {
 
         executor.execute {
             try {
-                val url = if (query.isEmpty()) HnApi.frontPageUrl(0, prefs.pageSize)
+                val firstUrl = if (query.isEmpty()) HnApi.frontPageUrl(0, prefs.pageSize)
                 else HnApi.searchUrl(query, 0, prefs.pageSize)
-                val stories = try {
-                    HnApi.parse(fetch(url))
-                } catch (e: Exception) {
-                    main.post { statusView.text = "Error: ${e.message ?: "unknown error"}" }
-                    isLoading = false
-                    return@execute
+                val first = HnApi.parse(fetch(firstUrl))
+                val totalPages = first.totalPages
+                val accumulated = mutableListOf<Story>()
+                accumulated.addAll(first.stories)
+                publishStories(accumulated)
+                for (page in 1 until totalPages) {
+                    try {
+                        val u = if (query.isEmpty()) HnApi.frontPageUrl(page, prefs.pageSize)
+                        else HnApi.searchUrl(query, page, prefs.pageSize)
+                        val pageResult = HnApi.parse(fetch(u))
+                        accumulated.addAll(pageResult.stories)
+                        publishStories(accumulated)
+                    } catch (e: Exception) {
+                        // Network failure on this page — keep what we have so far.
+                        break
+                    }
                 }
-                val filtered = stories
-                    .filter { it.points >= prefs.minPoints }
-                    .let { if (prefs.sortMode == "POINTS") it.sortedByDescending(Story::points) else it }
                 main.post {
                     try {
-                        statusView.text = "${stories.size} fetched · ${filtered.size} shown"
-                        listView.adapter = StoryAdapter(filtered)
+                        statusView.text = "${accumulated.size} loaded · ${totalPages} page(s)"
                     } finally {
                         isLoading = false
                     }
@@ -120,6 +129,19 @@ class MainActivity : Activity() {
                         isLoading = false
                     }
                 }
+            }
+        }
+    }
+
+    private fun publishStories(all: List<Story>) {
+        val filtered = all
+            .filter { it.points >= prefs.minPoints }
+            .let { if (prefs.sortMode == "POINTS") it.sortedByDescending(Story::points) else it }
+        main.post {
+            try {
+                storyAdapter.submitList(filtered)
+            } catch (_: Exception) {
+                // UI may be torn down; nothing more we can do safely.
             }
         }
     }

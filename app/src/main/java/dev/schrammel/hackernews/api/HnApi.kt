@@ -7,6 +7,11 @@ import java.net.URLEncoder
 object HnApi {
     private const val BASE = "https://hn.algolia.com/api/v1"
 
+    data class ApiResult(
+        val stories: List<Story>,
+        val totalPages: Int
+    )
+
     fun frontPageUrl(page: Int, hitsPerPage: Int): String =
         "$BASE/search?tags=front_page&page=$page&hitsPerPage=$hitsPerPage"
 
@@ -15,14 +20,14 @@ object HnApi {
         return "$BASE/search?query=$q&tags=story&page=$page&hitsPerPage=$hitsPerPage"
     }
 
-    fun parse(json: String): List<Story> {
+    fun parse(json: String): ApiResult {
         val root = JSONObject(json)
         val hits = root.optJSONArray("hits") ?: JSONArray()
-        val out = ArrayList<Story>(hits.length())
+        val stories = mutableListOf<Story>()
         for (i in 0 until hits.length()) {
             val h = hits.optJSONObject(i) ?: continue
             try {
-                out.add(
+                stories.add(
                     Story(
                         id = h.optString("objectID"),
                         title = h.optString("title").ifEmpty { "(untitled)" },
@@ -37,6 +42,7 @@ object HnApi {
                 // Skip malformed entries rather than failing the whole list.
             }
         }
-        return out
+        val totalPages = root.optInt("nbPages", 1)
+        return ApiResult(stories = stories, totalPages = totalPages)
     }
 }

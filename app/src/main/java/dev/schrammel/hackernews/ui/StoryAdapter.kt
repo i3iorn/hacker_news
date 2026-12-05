@@ -4,14 +4,25 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import dev.schrammel.hackernews.api.Story
 
 private const val MATCH_PARENT = -1
 private const val WRAP_CONTENT = -2
 
-class StoryAdapter(private val stories: List<Story>) :
-    RecyclerView.Adapter<StoryAdapter.VH>() {
+class StoryAdapter : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
+
+    companion object {
+        private val storyDiff = object : DiffUtil.ItemCallback<Story>() {
+            override fun areItemsTheSame(oldItem: Story, newItem: Story): Boolean =
+                oldItem.id == newItem.id
+
+            override fun areContentsTheSame(oldItem: Story, newItem: Story): Boolean =
+                oldItem == newItem
+        }
+    }
 
     class VH(val title: TextView, val meta: TextView) : RecyclerView.ViewHolder(title)
 
@@ -27,7 +38,7 @@ class StoryAdapter(private val stories: List<Story>) :
         }
         val title = TextView(ctx).apply {
             textSize = 16f
-            setTextColor(0xFF1A1A1Au.toInt())
+            setTextColor(0xFF1A1A1A.toInt())
             layoutParams = LinearLayout.LayoutParams(
                 MATCH_PARENT,
                 WRAP_CONTENT
@@ -44,7 +55,7 @@ class StoryAdapter(private val stories: List<Story>) :
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        val s = stories[position]
+        val s = getItem(position)
         holder.title.text = s.title
         holder.meta.text = buildString {
             append("${s.points} pts")
@@ -52,6 +63,4 @@ class StoryAdapter(private val stories: List<Story>) :
             if (s.comments > 0) append(" · ${s.comments} comments")
         }
     }
-
-    override fun getItemCount(): Int = stories.size
 }
