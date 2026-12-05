@@ -5,4 +5,4 @@ app/build/
 .idea/
 *.iml
 keystore/
-keystore.properties
+keystore.propertiesrelease.keystore
