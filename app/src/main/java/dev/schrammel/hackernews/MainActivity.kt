@@ -40,7 +40,10 @@ class MainActivity : Activity() {
     }
 
     private fun buildLayout(): LinearLayout {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+        }
         queryInput = EditText(this).apply {
             hint = "Search stories…"
             setText(prefs.query)

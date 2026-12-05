@@ -16,20 +16,29 @@ android {
 
     signingConfigs {
         create("release") {
-            // All values must be provided via CI environment (GitHub secrets).
-            // No hardcoded defaults — builds fail fast if env vars are absent.
             storeFile = file("../keystore/release.keystore")
-            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")!!
-            keyAlias = System.getenv("RELEASE_KEY_ALIAS")!!
-            keyPassword = System.getenv("RELEASE_KEY_PASSWORD")!!
+            // Values are required only when the release keystore is present;
+            // read here but validated below before signing is applied.
+            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: ""
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            if (file("../keystore/release.keystore").exists()) {
-                signingConfig = signingConfigs.getByName("release")
+            val keystore = file("../keystore/release.keystore")
+            if (keystore.exists() && System.getenv("RELEASE_KEYSTORE_PASSWORD") != null) {
+                val sp = System.getenv("RELEASE_KEYSTORE_PASSWORD")!!
+                val ka = System.getenv("RELEASE_KEY_ALIAS")!!
+                val kp = System.getenv("RELEASE_KEY_PASSWORD")!!
+                signingConfig = signingConfigs.create("release") {
+                    storeFile = keystore
+                    storePassword = sp
+                    keyAlias = ka
+                    keyPassword = kp
+                }
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

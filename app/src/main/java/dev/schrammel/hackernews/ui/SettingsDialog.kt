@@ -21,6 +21,7 @@ class SettingsDialog(
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 24)
+            fitsSystemWindows = true
         }
         val minPointsField = editField("Minimum points", current.minPoints)
         val pageSizeField = editField("Page size", current.pageSize)
