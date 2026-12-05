@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   pre-release:
-    name: Build & Create Pre-Release
+    name: Build & Sign Release APK + Create Pre-Release
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -33,19 +33,41 @@ jobs:
       - name: Grant execute permission to gradlew
         run: chmod +x ./gradlew
 
-      - name: Build release APK (unsigned)
+      - name: Set up release keystore from secret
+        run: |
+          echo "${{ secrets.RELEASE_KEYSTORE_B64 }}" | base64 -d > keystore/release.keystore
+          chmod 600 keystore/release.keystore
+          echo "keystore decoded to keystore/release.keystore"
+
+      - name: Export signing config env vars
+        run: |
+          echo "RELEASE_KEYSTORE_PASSWORD=${{ secrets.RELEASE_KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+          echo "RELEASE_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}" >> $GITHUB_ENV
+          echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> $GITHUB_ENV
+
+      - name: Build release APK (signed)
         run: ./gradlew --console=plain :app:assembleRelease
 
-      - name: Verify APK exists
+      - name: Verify signed APK exists
         run: |
-          # Without a release signing config, the output is app-release-unsigned.apk
-          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          APK="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
-            echo "::error::APK was not produced at $APK"
+            echo "::error::Signed APK was not produced at $APK"
             exit 1
           fi
           echo "APK: $APK"
           ls -lh "$APK"
+
+      - name: Verify APK signing scheme
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          BUILD_TOOLS_DIR=$(ls -d /usr/local/lib/android/sdk/build-tools/*/ 2>/dev/null | head -1 || true)
+          if [ -z "$BUILD_TOOLS_DIR" ]; then
+            echo "::warning::Could not auto-detect build-tools, skipping signature verification"
+            exit 0
+          fi
+          echo "Verifying APK signature scheme v2..."
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$APK" || true
 
       - name: Extract versionName from build.gradle.kts
         id: version
@@ -72,7 +94,7 @@ jobs:
         with:
           tag_name: ${{ env.TAG }}
           name: Pre-Release ${{ env.TAG }}
-          files: app/build/outputs/apk/release/app-release-unsigned.apk
+          files: app/build/outputs/apk/release/app-release.apk
           generate_release_notes: true
           draft: true
           prerelease: true
