@@ -20,6 +20,11 @@ class App : Application() {
         private val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
         @Volatile
         var lastCrashOnPreviousRun: String? = null
+
+        fun readCrashLog(context: Context): String? {
+            val file = File(context.getFilesDir(), CRASH_LOG_FILE)
+            return if (file.exists()) file.readText() else null
+        }
     }
 
     override fun onCreate() {

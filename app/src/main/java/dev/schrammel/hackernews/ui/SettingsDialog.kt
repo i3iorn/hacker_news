@@ -1,11 +1,14 @@
 package dev.schrammel.hackernews.ui
 
+import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import dev.schrammel.hackernews.App
 import dev.schrammel.hackernews.prefs.PreferenceClamp
 
 class SettingsDialog(
@@ -36,6 +39,14 @@ class SettingsDialog(
         row.addView(Button(context).apply { text = "Cancel"; setOnClickListener { dismiss() } })
         row.addView(Button(context).apply { text = "OK"; setOnClickListener { save(minPointsField, pageSizeField) } })
         container.addView(row)
+
+        // View Crash Log button
+        val crashLogBtn = Button(context).apply {
+            text = "View Crash Log"
+            setOnClickListener { showCrashLog() }
+        }
+        container.addView(crashLogBtn)
+
         setContentView(container)
     }
 
@@ -59,5 +70,22 @@ class SettingsDialog(
         )
         onSave(SettingsSnapshot(minPoints, pageSize))
         dismiss()
+    }
+
+    private fun showCrashLog() {
+        val log = App.readCrashLog(context)
+        val scrollView = ScrollView(context)
+        val textView = TextView(context).apply {
+            text = log ?: "No crash log found."
+            textSize = 13f
+            setPadding(16, 16, 16, 16)
+        }
+        scrollView.addView(textView)
+        AlertDialog.Builder(context)
+            .setTitle("Crash Log")
+            .setView(scrollView)
+            .setPositiveButton("OK") { _, _ -> }
+            .setCancelable(true)
+            .show()
     }
 }
