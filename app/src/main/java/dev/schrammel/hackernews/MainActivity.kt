@@ -7,9 +7,11 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.app.AlertDialog
 import android.app.Activity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dev.schrammel.hackernews.App
 import dev.schrammel.hackernews.api.HnApi
 import dev.schrammel.hackernews.api.Story
 import dev.schrammel.hackernews.prefs.PreferenceClamp
@@ -34,12 +36,35 @@ class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var isLoading = false
+    private val unknownError = "unknown error"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = Preferences(this)
-        setContentView(buildLayout())
-        loadStories()
+        try {
+            prefs = Preferences(this)
+            setContentView(buildLayout())
+            loadStories()
+        } catch (e: Exception) {
+            main.post {
+                try {
+                    statusView.text = "Error loading stories: ${e.message ?: unknownError}"
+                } finally {
+                    isLoading = false
+                }
+            }
+        }
+        showPreviousCrashIfAny()
+    }
+
+    private fun showPreviousCrashIfAny() {
+        val crash = App.lastCrashOnPreviousRun
+        if (crash.isNullOrBlank()) return
+        AlertDialog.Builder(this)
+            .setTitle("Previous crash detected")
+            .setMessage("The app crashed last time it started:\n$crash")
+            .setPositiveButton("OK") { _, _ -> }
+            .setCancelable(false)
+            .show()
     }
 
     override fun onDestroy() {
@@ -124,7 +149,7 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 main.post {
                     try {
-                        statusView.text = "Error: ${e.message ?: "unknown error"}"
+                        statusView.text = "Error: ${e.message ?: unknownError}"
                     } finally {
                         isLoading = false
                     }
