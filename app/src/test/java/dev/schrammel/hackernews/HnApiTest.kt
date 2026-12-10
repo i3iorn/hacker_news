@@ -39,10 +39,10 @@ class HnApiTest {
             })
         }
         val json = JSONObject().apply { put("hits", hits) }
-        val stories = HnApi.parse(json.toString())
-        assertEquals(1, stories.size)
-        assertEquals("T", stories[0].title)
-        assertEquals(5, stories[0].points)
+        val result = HnApi.parse(json.toString())
+        assertEquals(1, result.stories.size)
+        assertEquals("T", result.stories[0].title)
+        assertEquals(5, result.stories[0].points)
     }
 }
 

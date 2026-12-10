@@ -4,19 +4,19 @@ plugins {
 
 android {
     namespace = "dev.schrammel.hackernews"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "dev.schrammel.hackernews"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        targetSdk = 37
+        versionCode = 2
+        versionName = "1.0.0"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             val keystore = file("../keystore/release.keystore")
             if (keystore.exists() && System.getenv("RELEASE_KEYSTORE_PASSWORD") != null) {
                 val sp = System.getenv("RELEASE_KEYSTORE_PASSWORD")!!
@@ -39,9 +39,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
+
+    buildToolsVersion = "36.0.0"
 }
 
 dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
-    testImplementation("org.json:json:20240303")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20260814")
 }
