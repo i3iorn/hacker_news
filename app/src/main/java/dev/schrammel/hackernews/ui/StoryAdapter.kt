@@ -19,6 +19,13 @@ import dev.schrammel.hackernews.filter.ReadTracker
 private const val MATCH_PARENT = -1
 private const val WRAP_CONTENT = -2
 
+private fun Context.themeColor(attr: Int, default: Int): Int {
+    val ta = theme.obtainStyledAttributes(intArrayOf(attr))
+    val color = ta.getColor(0, default)
+    ta.recycle()
+    return color
+}
+
 class StoryAdapter(
     private val readTracker: ReadTracker? = null,
     var fontSize: Int = 16,
@@ -76,7 +83,7 @@ class StoryAdapter(
 
         holder.title.text = s.title
         holder.title.textSize = fontSize.toFloat()
-        holder.title.setTextColor(ContextCompat.getColor(ctx, R.color.story_title))
+        holder.title.setTextColor(ctx.themeColor(R.attr.storyTitleColor, -0x1000000))
 
         holder.meta.text = buildString {
             append("${s.points} pts")
@@ -84,9 +91,11 @@ class StoryAdapter(
             if (s.comments > 0) append(" · ${s.comments} comments")
         }
         holder.meta.textSize = (fontSize - 4).coerceAtLeast(8).toFloat()
-        holder.meta.setTextColor(ContextCompat.getColor(ctx, R.color.story_meta))
+        holder.meta.setTextColor(ctx.themeColor(R.attr.storyMetaColor, -0x99999A))
 
         holder.readBadge.visibility = if (isRead) android.view.View.VISIBLE else android.view.View.GONE
+        holder.readBadge.setBackgroundColor(ctx.themeColor(R.attr.readBadgeBgColor, 0xFFE0E0E0.toInt()))
+        holder.readBadge.setTextColor(ctx.themeColor(R.attr.readBadgeTextColor, 0xFF333333.toInt()))
 
         holder.itemView.setOnClickListener {
             onStoryClick?.invoke(s)

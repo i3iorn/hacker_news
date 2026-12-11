@@ -4,10 +4,20 @@
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:textColorPrimary">#FF000000</item>
         <item name="android:colorPrimary">#FF3D00</item>
+        <item name="storyTitleColor">#FF000000</item>
+        <item name="storyMetaColor">#FF666666</item>
+        <item name="statusTextColor">#FF666666</item>
+        <item name="readBadgeBgColor">#FFE0E0E0</item>
+        <item name="readBadgeTextColor">#FF333333</item>
     </style>
     <style name="Theme.HackerNews.Dark" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#FF121212</item>
         <item name="android:textColorPrimary">#FFFFFFFF</item>
         <item name="android:colorPrimary">#FF6F00</item>
+        <item name="storyTitleColor">#FFFFFFFF</item>
+        <item name="storyMetaColor">#FFB0B0B0</item>
+        <item name="statusTextColor">#FF999999</item>
+        <item name="readBadgeBgColor">#FF333333</item>
+        <item name="readBadgeTextColor">#FFBBBBBB</item>
     </style>
 </resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="storyTitleColor" format="color" />
+    <attr name="storyMetaColor" format="color" />
+    <attr name="statusTextColor" format="color" />
+    <attr name="readBadgeBgColor" format="color" />
+    <attr name="readBadgeTextColor" format="color" />
+</resources>

@@ -12,7 +12,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.app.AlertDialog
 import android.app.Activity
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dev.schrammel.hackernews.R
@@ -39,6 +38,13 @@ import java.util.concurrent.Executors
 
 private const val MATCH_PARENT = -1
 private const val WRAP_CONTENT = -2
+
+private fun Context.themeColor(attr: Int, default: Int): Int {
+    val ta = theme.obtainStyledAttributes(intArrayOf(attr))
+    val color = ta.getColor(0, default)
+    ta.recycle()
+    return color
+}
 
 class MainActivity : Activity() {
 
@@ -153,7 +159,7 @@ class MainActivity : Activity() {
         filterStatusView = TextView(this).apply {
             textSize = 12f
             setPadding(12, 8, 12, 8)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_text))
+            setTextColor(themeColor(R.attr.statusTextColor, 0xFF666666.toInt()))
         }
         root.addView(filterStatusView)
 
