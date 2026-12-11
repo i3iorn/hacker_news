@@ -6,8 +6,8 @@ class FilterList(
     val logic: Logic = Logic.AND,
     private val filters: MutableList<Filter> = mutableListOf()
 ) {
-    fun matches(story: Story): Boolean {
-        val results = filters.map { it.matches(story) }
+    fun matches(story: Story, readTracker: ReadTracker? = null): Boolean {
+        val results = filters.map { it.matches(story, readTracker) }
         return when (logic) {
             Logic.AND -> results.all { it }
             Logic.OR -> results.any { it }

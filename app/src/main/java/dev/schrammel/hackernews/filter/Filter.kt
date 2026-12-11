@@ -2,15 +2,28 @@ package dev.schrammel.hackernews.filter
 
 import dev.schrammel.hackernews.api.Story
 
+interface ReadTracker {
+    fun isRead(storyId: String): Boolean
+    fun toggleRead(storyId: String): Boolean
+}
+
 sealed class Filter {
-    abstract fun matches(story: Story): Boolean
+    abstract fun matches(story: Story, readTracker: ReadTracker? = null): Boolean
 
     data class Condition(
         val field: Field,
         val operator: Operator,
         val value: String
     ) : Filter() {
-        override fun matches(story: Story): Boolean {
+        override fun matches(story: Story, readTracker: ReadTracker?): Boolean {
+            return when (operator) {
+                Operator.IS_READ -> readTracker?.isRead(story.id) ?: false
+                Operator.IS_NOT_READ -> readTracker?.isRead(story.id) != true
+                else -> fieldMatch(story)
+            }
+        }
+
+        private fun fieldMatch(story: Story): Boolean {
             val fieldValue = fieldValue(story)
             return when (operator) {
                 Operator.EQUALS -> fieldValue.equals(value, ignoreCase = true)
@@ -22,6 +35,7 @@ sealed class Filter {
                 Operator.LESS_EQUAL -> toInt(fieldValue) <= toInt(value)
                 Operator.IS_EMPTY -> fieldValue.isBlank()
                 Operator.IS_NOT_EMPTY -> fieldValue.isNotBlank()
+                Operator.IS_READ, Operator.IS_NOT_READ -> false
             }
         }
 
@@ -42,8 +56,8 @@ sealed class Filter {
         val logic: Logic,
         val children: List<Filter>
     ) : Filter() {
-        override fun matches(story: Story): Boolean {
-            val results = children.map { it.matches(story) }
+        override fun matches(story: Story, readTracker: ReadTracker?): Boolean {
+            val results = children.map { it.matches(story, readTracker) }
             return when (logic) {
                 Logic.AND -> results.all { it }
                 Logic.OR -> results.any { it }
@@ -55,6 +69,6 @@ sealed class Filter {
 
 enum class Field { TITLE, AUTHOR, URL, ID, POINTS, COMMENTS, CREATED_AT }
 
-enum class Operator { EQUALS, CONTAINS, NOT_CONTAINS, GREATER_THAN, LESS_THAN, GREATER_EQUAL, LESS_EQUAL, IS_EMPTY, IS_NOT_EMPTY }
+enum class Operator { EQUALS, CONTAINS, NOT_CONTAINS, GREATER_THAN, LESS_THAN, GREATER_EQUAL, LESS_EQUAL, IS_EMPTY, IS_NOT_EMPTY, IS_READ, IS_NOT_READ }
 
 enum class Logic { AND, OR, XOR }

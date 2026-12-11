@@ -17,7 +17,12 @@ class SettingsDialog(
     private val onSave: (SettingsSnapshot) -> Unit
 ) : Dialog(context) {
 
-    data class SettingsSnapshot(val minPoints: Int, val pageSize: Int)
+    data class SettingsSnapshot(
+        val minPoints: Int,
+        val pageSize: Int,
+        val cacheDurationMinutes: Int,
+        val cacheMaxSize: Int
+    )
 
     private var isShowing = false
 
@@ -31,13 +36,19 @@ class SettingsDialog(
         }
         val minPointsField = editField("Minimum points", current.minPoints)
         val pageSizeField = editField("Page size", current.pageSize)
+        val cacheDurationField = editField("Cache duration (min)", current.cacheDurationMinutes)
+        val cacheSizeField = editField("Cache max size", current.cacheMaxSize)
         container.addView(label("Minimum points"))
         container.addView(minPointsField)
         container.addView(label("Page size"))
         container.addView(pageSizeField)
+        container.addView(label("Cache duration (min)"))
+        container.addView(cacheDurationField)
+        container.addView(label("Cache max size"))
+        container.addView(cacheSizeField)
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(Button(context).apply { text = "Cancel"; setOnClickListener { dismiss() } })
-        row.addView(Button(context).apply { text = "OK"; setOnClickListener { save(minPointsField, pageSizeField) } })
+        row.addView(Button(context).apply { text = "OK"; setOnClickListener { save(minPointsField, pageSizeField, cacheDurationField, cacheSizeField) } })
         container.addView(row)
 
         // View Crash Log button
@@ -61,14 +72,25 @@ class SettingsDialog(
         this.hint = label
     }
 
-    private fun save(minPointsField: EditText, pageSizeField: EditText) {
+    private fun save(
+        minPointsField: EditText,
+        pageSizeField: EditText,
+        cacheDurationField: EditText,
+        cacheSizeField: EditText
+    ) {
         val minPoints = PreferenceClamp.minPoints(
             minPointsField.text.toString().toIntOrNull() ?: current.minPoints
         )
         val pageSize = PreferenceClamp.pageSize(
             pageSizeField.text.toString().toIntOrNull() ?: current.pageSize
         )
-        onSave(SettingsSnapshot(minPoints, pageSize))
+        val cacheDurationMinutes = PreferenceClamp.cacheDurationMinutes(
+            cacheDurationField.text.toString().toIntOrNull() ?: current.cacheDurationMinutes
+        )
+        val cacheMaxSize = PreferenceClamp.cacheMaxSize(
+            cacheSizeField.text.toString().toIntOrNull() ?: current.cacheMaxSize
+        )
+        onSave(SettingsSnapshot(minPoints, pageSize, cacheDurationMinutes, cacheMaxSize))
         dismiss()
     }
 

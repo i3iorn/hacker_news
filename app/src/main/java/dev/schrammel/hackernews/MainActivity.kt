@@ -1,5 +1,7 @@
 package dev.schrammel.hackernews
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,9 +13,15 @@ import android.app.AlertDialog
 import android.app.Activity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import dev.schrammel.hackernews.App
 import dev.schrammel.hackernews.api.HnApi
 import dev.schrammel.hackernews.api.Story
+import dev.schrammel.hackernews.cache.TopicCache
+import dev.schrammel.hackernews.filter.Field
+import dev.schrammel.hackernews.filter.Filter
+import dev.schrammel.hackernews.filter.Filter.Condition
+import dev.schrammel.hackernews.filter.FilterList
+import dev.schrammel.hackernews.filter.Logic
+import dev.schrammel.hackernews.filter.Operator
 import dev.schrammel.hackernews.prefs.PreferenceClamp
 import dev.schrammel.hackernews.prefs.Preferences
 import dev.schrammel.hackernews.ui.SettingsDialog
@@ -29,6 +37,7 @@ private const val WRAP_CONTENT = -2
 class MainActivity : Activity() {
 
     private lateinit var prefs: Preferences
+    private lateinit var cache: TopicCache
     private lateinit var queryInput: EditText
     private lateinit var statusView: TextView
     private lateinit var listView: RecyclerView
@@ -42,6 +51,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         try {
             prefs = Preferences(this)
+            cache = TopicCache(this, prefs)
             setContentView(buildLayout())
             loadStories()
         } catch (e: Exception) {
@@ -68,7 +78,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        // Stop pending work before the activity dies so callbacks never run on a dead context.
         main.removeCallbacksAndMessages(null)
         executor.shutdownNow()
         super.onDestroy()
@@ -93,7 +102,7 @@ class MainActivity : Activity() {
         listView = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
         }
-        storyAdapter = StoryAdapter()
+        storyAdapter = StoryAdapter(cache, { _ -> loadStories() })
         listView.adapter = storyAdapter
         root.addView(bar)
         root.addView(statusView)
@@ -102,10 +111,18 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        val snapshot = SettingsDialog.SettingsSnapshot(prefs.minPoints, prefs.pageSize)
+        val snapshot = SettingsDialog.SettingsSnapshot(
+            prefs.minPoints,
+            prefs.pageSize,
+            prefs.cacheDurationMinutes,
+            prefs.cacheMaxSize
+        )
         SettingsDialog(this, snapshot) { updated ->
             prefs.minPoints = updated.minPoints
             prefs.pageSize = updated.pageSize
+            prefs.cacheDurationMinutes = updated.cacheDurationMinutes
+            prefs.cacheMaxSize = updated.cacheMaxSize
+            cache.evict()
             loadStories()
         }.show()
     }
@@ -135,10 +152,10 @@ class MainActivity : Activity() {
                         accumulated.addAll(pageResult.stories)
                         publishStories(accumulated)
                     } catch (e: Exception) {
-                        // Network failure on this page — keep what we have so far.
                         break
                     }
                 }
+                cache.evict()
                 main.post {
                     try {
                         statusView.text = "${accumulated.size} loaded · ${totalPages} page(s)"
@@ -159,9 +176,23 @@ class MainActivity : Activity() {
     }
 
     private fun publishStories(all: List<Story>) {
+        // Record every fetched story as seen in the cache.
+        val now = System.currentTimeMillis()
+        for (s in all) cache.recordSeen(s.id, now)
+
+        // Build the filter pipeline: min points + exclude read stories via IS_NOT_READ.
+        val readFilter = FilterList(
+            logic = Logic.AND,
+            filters = mutableListOf(
+                Condition(Field.POINTS, Operator.GREATER_EQUAL, prefs.minPoints.toString()),
+                Condition(Field.TITLE, Operator.IS_NOT_READ, "")
+            )
+        )
+
         val filtered = all
-            .filter { it.points >= prefs.minPoints }
+            .filter { readFilter.matches(it, cache) }
             .let { if (prefs.sortMode == "POINTS") it.sortedByDescending(Story::points) else it }
+
         main.post {
             try {
                 storyAdapter.submitList(filtered)
@@ -190,4 +221,3 @@ class MainActivity : Activity() {
         }
     }
 }
-

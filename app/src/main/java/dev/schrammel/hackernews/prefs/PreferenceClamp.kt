@@ -11,4 +11,8 @@ object PreferenceClamp {
         v?.uppercase()?.takeIf { it in SORTS } ?: "NEWEST"
 
     fun query(v: String?): String = v?.trim()?.take(100) ?: ""
+
+    fun cacheDurationMinutes(v: Int): Int = v.coerceIn(1, 525600)
+
+    fun cacheMaxSize(v: Int): Int = v.coerceIn(10, 100000)
 }

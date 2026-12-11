@@ -21,13 +21,25 @@ class Preferences(context: Context) {
         get() = PreferenceClamp.query(sp.getString(KEY_QUERY, ""))
         set(v) = sp.edit().putString(KEY_QUERY, PreferenceClamp.query(v)).apply()
 
+    var cacheDurationMinutes: Int
+        get() = PreferenceClamp.cacheDurationMinutes(sp.getInt(KEY_CACHE_DURATION, DEFAULT_CACHE_DURATION_MINUTES))
+        set(v) = sp.edit().putInt(KEY_CACHE_DURATION, PreferenceClamp.cacheDurationMinutes(v)).apply()
+
+    var cacheMaxSize: Int
+        get() = PreferenceClamp.cacheMaxSize(sp.getInt(KEY_CACHE_MAX_SIZE, DEFAULT_CACHE_MAX_SIZE))
+        set(v) = sp.edit().putInt(KEY_CACHE_MAX_SIZE, PreferenceClamp.cacheMaxSize(v)).apply()
+
     companion object {
         const val DEFAULT_MIN_POINTS = 100
         const val DEFAULT_PAGE_SIZE = 30
         const val DEFAULT_SORT = "NEWEST"
+        const val DEFAULT_CACHE_DURATION_MINUTES = 1440
+        const val DEFAULT_CACHE_MAX_SIZE = 1000
         private const val KEY_MIN_POINTS = "min_points"
         private const val KEY_PAGE_SIZE = "page_size"
         private const val KEY_SORT = "sort_mode"
         private const val KEY_QUERY = "query"
+        private const val KEY_CACHE_DURATION = "cache_duration_minutes"
+        private const val KEY_CACHE_MAX_SIZE = "cache_max_size"
     }
 }

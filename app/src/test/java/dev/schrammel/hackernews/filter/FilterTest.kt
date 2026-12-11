@@ -1,6 +1,7 @@
 package dev.schrammel.hackernews.filter
 
 import dev.schrammel.hackernews.api.Story
+import dev.schrammel.hackernews.filter.Filter.Condition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -217,3 +218,61 @@ class FilterListTest {
         assertFalse(list3.matches(story))
     }
 }
+
+class TestReadTracker : ReadTracker {
+    private val readIds = mutableSetOf<String>()
+    fun mark(id: String) = readIds.add(id)
+    override fun isRead(storyId: String): Boolean = readIds.contains(storyId)
+    override fun toggleRead(storyId: String): Boolean {
+        readIds.remove(storyId)
+        return false
+    }
+}
+
+class FilterReadTest {
+
+    private val story = Story("1", "Hello", "https://x", "u", 100, 5, "2026-01-01")
+
+    @Test
+    fun is_read_matches_read_story() {
+        val tracker = TestReadTracker().apply { mark("1") }
+        assertTrue(Filter.Condition(Field.TITLE, Operator.IS_READ, "").matches(story, tracker))
+    }
+
+    @Test
+    fun is_read_does_not_match_unread_story() {
+        val tracker = TestReadTracker()
+        assertFalse(Filter.Condition(Field.TITLE, Operator.IS_READ, "").matches(story, tracker))
+    }
+
+    @Test
+    fun is_not_read_matches_unread_story() {
+        val tracker = TestReadTracker()
+        assertTrue(Filter.Condition(Field.TITLE, Operator.IS_NOT_READ, "").matches(story, tracker))
+    }
+
+    @Test
+    fun is_not_read_does_not_match_read_story() {
+        val tracker = TestReadTracker().apply { mark("1") }
+        assertFalse(Filter.Condition(Field.TITLE, Operator.IS_NOT_READ, "").matches(story, tracker))
+    }
+
+    @Test
+    fun read_filter_excludes_read_stories() {
+        val tracker = TestReadTracker().apply { mark("1") }
+        val list = FilterList(Logic.AND, mutableListOf(
+            Condition(Field.TITLE, Operator.IS_NOT_READ, "")
+        ))
+        assertFalse(list.matches(story, tracker))
+    }
+
+    @Test
+    fun read_filter_keeps_unread_stories() {
+        val tracker = TestReadTracker()
+        val list = FilterList(Logic.AND, mutableListOf(
+            Condition(Field.TITLE, Operator.IS_NOT_READ, "")
+        ))
+        assertTrue(list.matches(story, tracker))
+    }
+}
+

@@ -1,7 +1,5 @@
 package dev.schrammel.hackernews.ui
 
-import android.content.Intent
-import android.net.Uri
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -10,11 +8,16 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import dev.schrammel.hackernews.api.Story
+import dev.schrammel.hackernews.cache.TopicCache
+import dev.schrammel.hackernews.filter.ReadTracker
 
 private const val MATCH_PARENT = -1
 private const val WRAP_CONTENT = -2
 
-class StoryAdapter : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
+class StoryAdapter(
+    private val readTracker: ReadTracker? = null,
+    private val onReadChanged: ((String) -> Unit)? = null
+) : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
 
     companion object {
         private val storyDiff = object : DiffUtil.ItemCallback<Story>() {
@@ -64,12 +67,20 @@ class StoryAdapter : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
             append("${s.points} pts")
             if (s.author != null) append(" · ${s.author}")
             if (s.comments > 0) append(" · ${s.comments} comments")
+            if (readTracker?.isRead(s.id) == true) append(" · READ")
         }
         val ctx = holder.itemView.context
         holder.itemView.setOnClickListener {
             s.url?.let { url ->
-                ctx.startActivity(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse(url) })
+                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                    data = android.net.Uri.parse(url)
+                })
             }
+        }
+        holder.itemView.setOnLongClickListener {
+            val toggled = readTracker?.toggleRead(s.id) ?: false
+            onReadChanged?.invoke(s.id)
+            toggled
         }
     }
 }
