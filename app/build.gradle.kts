@@ -10,8 +10,8 @@ android {
         applicationId = "dev.schrammel.hackernews"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.3"
+        versionCode = 6
+        versionName = "1.0.4"
     }
 
     buildTypes {
@@ -45,6 +45,7 @@ android {
 
 dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("org.json:json:20260814")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
 }
