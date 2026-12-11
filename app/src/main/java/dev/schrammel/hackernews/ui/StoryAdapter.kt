@@ -1,12 +1,17 @@
 package dev.schrammel.hackernews.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import dev.schrammel.hackernews.R
 import dev.schrammel.hackernews.api.Story
 import dev.schrammel.hackernews.cache.TopicCache
 import dev.schrammel.hackernews.filter.ReadTracker
@@ -16,8 +21,9 @@ private const val WRAP_CONTENT = -2
 
 class StoryAdapter(
     private val readTracker: ReadTracker? = null,
-    private val fontSize: Int = 16,
-    private val onReadChanged: ((String) -> Unit)? = null
+    var fontSize: Int = 16,
+    private val onReadChanged: ((String, Boolean) -> Unit)? = null,
+    private val onStoryClick: ((Story) -> Unit)? = null
 ) : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
 
     companion object {
@@ -30,58 +36,65 @@ class StoryAdapter(
         }
     }
 
-    class VH(val container: LinearLayout, val title: TextView, val meta: TextView) : RecyclerView.ViewHolder(container)
+    class VH(val container: LinearLayout, val title: TextView, val meta: TextView, val readBadge: TextView) :
+        RecyclerView.ViewHolder(container)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val ctx = parent.context
         val container = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = RecyclerView.LayoutParams(
-                MATCH_PARENT,
-                WRAP_CONTENT
-            )
-            setPadding(24, 16, 24, 16)
+            layoutParams = RecyclerView.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+            setPadding(20, 16, 20, 16)
             isClickable = true
+            setBackgroundResource(R.drawable.story_item_background)
         }
         val title = TextView(ctx).apply {
-            setTextColor(0xFF1A1A1A.toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                MATCH_PARENT,
-                WRAP_CONTENT
-            )
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
         }
         val meta = TextView(ctx).apply {
             gravity = Gravity.START
-            setTextColor(0xFF666666.toInt())
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        }
+        val readBadge = TextView(ctx).apply {
+            text = "READ"
+            textSize = 10f
+            setPadding(6, 2, 6, 2)
+            setBackgroundResource(R.drawable.read_badge_background)
+            visibility = android.view.View.GONE
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
         }
         container.addView(title)
+        container.addView(readBadge)
         container.addView(meta)
-        return VH(container, title, meta)
+        return VH(container, title, meta, readBadge)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val s = getItem(position)
+        val ctx = holder.itemView.context
+        val isRead = readTracker?.isRead(s.id) == true
+
         holder.title.text = s.title
         holder.title.textSize = fontSize.toFloat()
+        holder.title.setTextColor(ContextCompat.getColor(ctx, R.color.story_title))
+
         holder.meta.text = buildString {
             append("${s.points} pts")
             if (s.author != null) append(" · ${s.author}")
             if (s.comments > 0) append(" · ${s.comments} comments")
-            if (readTracker?.isRead(s.id) == true) append(" · READ")
         }
         holder.meta.textSize = (fontSize - 4).coerceAtLeast(8).toFloat()
-        val ctx = holder.itemView.context
+        holder.meta.setTextColor(ContextCompat.getColor(ctx, R.color.story_meta))
+
+        holder.readBadge.visibility = if (isRead) android.view.View.VISIBLE else android.view.View.GONE
+
         holder.itemView.setOnClickListener {
-            s.url?.let { url ->
-                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                    data = android.net.Uri.parse(url)
-                })
-            }
+            onStoryClick?.invoke(s)
         }
-        holder.itemView.setOnLongClickListener {
-            val toggled = readTracker?.toggleRead(s.id) ?: false
-            onReadChanged?.invoke(s.id)
-            toggled
+        holder.readBadge.setOnClickListener {
+            val next = readTracker?.toggleRead(s.id) ?: false
+            onReadChanged?.invoke(s.id, next)
         }
+        holder.readBadge.isClickable = true
     }
 }

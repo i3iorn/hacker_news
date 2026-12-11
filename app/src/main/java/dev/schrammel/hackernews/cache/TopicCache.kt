@@ -29,6 +29,12 @@ class TopicCache(
     val maxSize: Int
         get() = prefs.cacheMaxSize
 
+    val entriesSize: Int
+        get() = entries.size
+
+    val readCount: Int
+        get() = entries.values.count { it.read }
+
     override fun isRead(storyId: String): Boolean = entries[storyId]?.read ?: false
 
     override fun toggleRead(storyId: String): Boolean {

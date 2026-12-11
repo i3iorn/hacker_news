@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="story_title">#FF000000</color>
+    <color name="story_meta">#FF666666</color>
+    <color name="read_badge_bg">#FFE0E0E0</color>
+    <color name="read_badge_text">#FF333333</color>
+    <color name="status_text">#FF666666</color>
+</resources>

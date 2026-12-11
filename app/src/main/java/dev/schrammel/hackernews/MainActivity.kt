@@ -12,8 +12,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.app.AlertDialog
 import android.app.Activity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dev.schrammel.hackernews.R
 import dev.schrammel.hackernews.api.HnApi
 import dev.schrammel.hackernews.api.Story
 import dev.schrammel.hackernews.cache.TopicCache
@@ -25,8 +27,11 @@ import dev.schrammel.hackernews.filter.Logic
 import dev.schrammel.hackernews.filter.Operator
 import dev.schrammel.hackernews.prefs.PreferenceClamp
 import dev.schrammel.hackernews.prefs.Preferences
+import dev.schrammel.hackernews.ui.ConditionEditorDialog
+import dev.schrammel.hackernews.ui.FilterEditorDialog
 import dev.schrammel.hackernews.ui.SettingsDialog
 import dev.schrammel.hackernews.ui.StoryAdapter
+import dev.schrammel.hackernews.filter.FilterStorage
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -39,8 +44,11 @@ class MainActivity : Activity() {
 
     private lateinit var prefs: Preferences
     private lateinit var cache: TopicCache
+    private lateinit var filterStorage: FilterStorage
+    private lateinit var filterList: FilterList
     private lateinit var queryInput: EditText
     private lateinit var statusView: TextView
+    private lateinit var filterStatusView: TextView
     private lateinit var listView: RecyclerView
     private lateinit var storyAdapter: StoryAdapter
     private val executor = Executors.newSingleThreadExecutor()
@@ -59,6 +67,8 @@ class MainActivity : Activity() {
         try {
             prefs = Preferences(this)
             cache = TopicCache(this, prefs)
+            filterStorage = FilterStorage(this)
+            filterList = filterStorage.load()
             setContentView(buildLayout())
             loadStories()
         } catch (e: Exception) {
@@ -95,28 +105,86 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
         }
+
+        // App bar
+        val appBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(16, 12, 16, 8)
+        }
+        val title = TextView(this).apply {
+            text = "Hacker News"
+            textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+        }
+        val filterBtn = Button(this).apply {
+            text = "Filters"
+            setOnClickListener { showFilterEditor() }
+        }
+        val settingsBtn = Button(this).apply {
+            text = "Settings"
+            setOnClickListener { showSettings() }
+        }
+        appBar.addView(title)
+        appBar.addView(filterBtn)
+        appBar.addView(settingsBtn)
+        root.addView(appBar)
+
+        // Search row
+        val searchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(16, 8, 16, 8)
+        }
         queryInput = EditText(this).apply {
             hint = "Search stories…"
             setText(prefs.query)
             textSize = prefs.fontSize.toFloat()
+            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
         }
-        val go = Button(this).apply { text = "Go"; setOnClickListener { loadStories() } }
-        val settings = Button(this).apply { text = "Settings"; setOnClickListener { showSettings() } }
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        bar.addView(queryInput, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
-        bar.addView(go)
-        bar.addView(settings)
+        val go = Button(this).apply {
+            text = "Go"
+            setOnClickListener { loadStories() }
+        }
+        searchRow.addView(queryInput)
+        searchRow.addView(go)
+        root.addView(searchRow)
+
+        // Filter status bar
+        filterStatusView = TextView(this).apply {
+            textSize = 12f
+            setPadding(12, 8, 12, 8)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_text))
+        }
+        root.addView(filterStatusView)
+
+        // Status text
         statusView = TextView(this).apply {
             textSize = prefs.fontSize.toFloat()
+            setPadding(12, 8, 12, 8)
         }
+        root.addView(statusView)
+
+        // Story list
         listView = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
         }
-        storyAdapter = StoryAdapter(cache, prefs.fontSize, { _ -> loadStories() })
+        storyAdapter = StoryAdapter(
+            readTracker = cache,
+            fontSize = prefs.fontSize,
+            onReadChanged = { id, read ->
+                cache.markRead(id, read)
+                updateFilterStatus()
+            },
+            onStoryClick = { s ->
+                s.url?.let { url ->
+                    startActivity(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse(url) })
+                }
+            }
+        )
         listView.adapter = storyAdapter
-        root.addView(bar)
-        root.addView(statusView)
         root.addView(listView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
+
+        updateFilterStatus()
         return root
     }
 
@@ -137,7 +205,20 @@ class MainActivity : Activity() {
             prefs.themeMode = updated.themeMode
             prefs.fontSize = updated.fontSize
             cache.evict()
+            storyAdapter.fontSize = updated.fontSize
+            queryInput.textSize = updated.fontSize.toFloat()
+            statusView.textSize = updated.fontSize.toFloat()
+            storyAdapter.notifyDataSetChanged()
             recreate()
+            loadStories()
+        }.show()
+    }
+
+    private fun showFilterEditor() {
+        FilterEditorDialog(this, filterList) { updated ->
+            filterList = updated
+            filterStorage.save(updated)
+            updateFilterStatus()
             loadStories()
         }.show()
     }
@@ -174,6 +255,7 @@ class MainActivity : Activity() {
                 main.post {
                     try {
                         statusView.text = "${accumulated.size} loaded · ${totalPages} page(s)"
+                        updateFilterStatus()
                     } finally {
                         isLoading = false
                     }
@@ -194,16 +276,8 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         for (s in all) cache.recordSeen(s.id, now)
 
-        val readFilter = FilterList(
-            logic = Logic.AND,
-            filters = mutableListOf(
-                Condition(Field.POINTS, Operator.GREATER_EQUAL, prefs.minPoints.toString()),
-                Condition(Field.TITLE, Operator.IS_NOT_READ, "")
-            )
-        )
-
         val filtered = all
-            .filter { readFilter.matches(it, cache) }
+            .filter { filterList.matches(it, cache) }
             .let { if (prefs.sortMode == "POINTS") it.sortedByDescending(Story::points) else it }
 
         main.post {
@@ -211,6 +285,20 @@ class MainActivity : Activity() {
                 storyAdapter.submitList(filtered)
             } catch (_: Exception) {
             }
+        }
+    }
+
+    private fun updateFilterStatus() {
+        val seenCount = cache.entriesSize
+        val readCount = cache.readCount
+        val filterDesc = filterList.all.joinToString(", ") { f ->
+            when (f) {
+                is Filter.Condition -> "${f.field.name[0]}${f.operator.name[0]} '${f.value}'"
+                is Filter.Group -> "Group(${f.logic.name[0]})"
+            }
+        }.takeIf { it.isNotEmpty() } ?: "none"
+        main.post {
+            filterStatusView.text = "Filters: $filterDesc · Cache: $seenCount seen, $readCount read"
         }
     }
 

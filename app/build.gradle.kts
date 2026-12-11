@@ -10,8 +10,8 @@ android {
         applicationId = "dev.schrammel.hackernews"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.0.6"
+        versionCode = 9
+        versionName = "1.0.7"
     }
 
     buildTypes {
