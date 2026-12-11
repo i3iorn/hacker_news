@@ -327,7 +327,9 @@ class MainActivity : Activity() {
 
         val filtered = all
             .filter { cache.isRead(it.id) == false }
+            .filter { it.points >= prefs.minPoints }
             .filter { filterList.matches(it, cache) }
+            .take(prefs.pageSize)
             .let { if (prefs.sortMode == "POINTS") it.sortedByDescending(Story::points) else it }
 
         main.post {
