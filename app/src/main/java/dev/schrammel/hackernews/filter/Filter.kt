@@ -1,6 +1,7 @@
 package dev.schrammel.hackernews.filter
 
 import dev.schrammel.hackernews.api.Story
+import java.util.regex.Pattern
 
 interface ReadTracker {
     fun isRead(storyId: String): Boolean
@@ -35,6 +36,10 @@ sealed class Filter {
                 Operator.LESS_EQUAL -> toInt(fieldValue) <= toInt(value)
                 Operator.IS_EMPTY -> fieldValue.isBlank()
                 Operator.IS_NOT_EMPTY -> fieldValue.isNotBlank()
+                Operator.URL_REGEX -> {
+                    val url = story.url ?: ""
+                    Pattern.matches(value, url)
+                }
                 Operator.IS_READ, Operator.IS_NOT_READ -> false
             }
         }
@@ -69,6 +74,6 @@ sealed class Filter {
 
 enum class Field { TITLE, AUTHOR, URL, ID, POINTS, COMMENTS, CREATED_AT }
 
-enum class Operator { EQUALS, CONTAINS, NOT_CONTAINS, GREATER_THAN, LESS_THAN, GREATER_EQUAL, LESS_EQUAL, IS_EMPTY, IS_NOT_EMPTY, IS_READ, IS_NOT_READ }
+enum class Operator { EQUALS, CONTAINS, NOT_CONTAINS, GREATER_THAN, LESS_THAN, GREATER_EQUAL, LESS_EQUAL, IS_EMPTY, IS_NOT_EMPTY, IS_READ, IS_NOT_READ, URL_REGEX }
 
 enum class Logic { AND, OR, XOR }

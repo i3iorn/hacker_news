@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -56,10 +57,17 @@ class MainActivity : Activity() {
     private lateinit var statusView: TextView
     private lateinit var filterStatusView: TextView
     private lateinit var listView: RecyclerView
+    private lateinit var pageBar: LinearLayout
+    private lateinit var prevPageBtn: Button
+    private lateinit var pageIndicator: TextView
+    private lateinit var nextPageBtn: Button
     private lateinit var storyAdapter: StoryAdapter
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var isLoading = false
+    private var currentPage = 0
+    private var totalPages = 1
+    private var currentStories = emptyList<Story>()
     private val unknownError = "unknown error"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -180,6 +188,7 @@ class MainActivity : Activity() {
             onReadChanged = { id, read ->
                 cache.markRead(id, read)
                 updateFilterStatus()
+                refreshStories()
             },
             onStoryClick = { s ->
                 s.url?.let { url ->
@@ -190,7 +199,31 @@ class MainActivity : Activity() {
         listView.adapter = storyAdapter
         root.addView(listView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
 
+        // Page navigation
+        pageBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(16, 8, 16, 8)
+            gravity = Gravity.CENTER
+        }
+        prevPageBtn = Button(this).apply {
+            text = "Prev"
+            setOnClickListener { if (currentPage > 0) loadPage(currentPage - 1) }
+        }
+        pageIndicator = TextView(this).apply {
+            textSize = 14f
+            setPadding(8, 0, 8, 0)
+        }
+        nextPageBtn = Button(this).apply {
+            text = "Next"
+            setOnClickListener { if (currentPage < totalPages - 1) loadPage(currentPage + 1) }
+        }
+        pageBar.addView(prevPageBtn)
+        pageBar.addView(pageIndicator)
+        pageBar.addView(nextPageBtn)
+        root.addView(pageBar)
+
         updateFilterStatus()
+        updatePageBar()
         return root
     }
 
@@ -230,37 +263,31 @@ class MainActivity : Activity() {
     }
 
     private fun loadStories() {
+        loadPage(0)
+    }
+
+    private fun loadPage(page: Int) {
         if (isLoading) return
         isLoading = true
+        currentPage = page
 
         val query = PreferenceClamp.query(queryInput.text.toString())
         prefs.query = query
-        statusView.text = "Loading…"
+        statusView.text = "Loading page ${page + 1}…"
 
         executor.execute {
             try {
-                val firstUrl = if (query.isEmpty()) HnApi.frontPageUrl(0, prefs.pageSize)
-                else HnApi.searchUrl(query, 0, prefs.pageSize)
-                val first = HnApi.parse(fetch(firstUrl))
-                val totalPages = first.totalPages
-                val accumulated = mutableListOf<Story>()
-                accumulated.addAll(first.stories)
-                publishStories(accumulated)
-                for (page in 1 until totalPages) {
-                    try {
-                        val u = if (query.isEmpty()) HnApi.frontPageUrl(page, prefs.pageSize)
-                        else HnApi.searchUrl(query, page, prefs.pageSize)
-                        val pageResult = HnApi.parse(fetch(u))
-                        accumulated.addAll(pageResult.stories)
-                        publishStories(accumulated)
-                    } catch (e: Exception) {
-                        break
-                    }
-                }
+                val url = if (query.isEmpty()) HnApi.frontPageUrl(page, prefs.pageSize)
+                else HnApi.searchUrl(query, page, prefs.pageSize)
+                val result = HnApi.parse(fetch(url))
+                totalPages = result.totalPages
+                currentStories = result.stories
                 cache.evict()
                 main.post {
                     try {
-                        statusView.text = "${accumulated.size} loaded · ${totalPages} page(s)"
+                        publishStories(currentStories)
+                        statusView.text = "${currentStories.size} stories · page ${page + 1} of $totalPages"
+                        updatePageBar()
                         updateFilterStatus()
                     } finally {
                         isLoading = false
@@ -278,11 +305,28 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun refreshStories() {
+        main.post {
+            try {
+                publishStories(currentStories)
+                updateFilterStatus()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun updatePageBar() {
+        prevPageBtn.isEnabled = currentPage > 0
+        nextPageBtn.isEnabled = currentPage < totalPages - 1
+        pageIndicator.text = "Page ${currentPage + 1} of $totalPages"
+    }
+
     private fun publishStories(all: List<Story>) {
         val now = System.currentTimeMillis()
         for (s in all) cache.recordSeen(s.id, now)
 
         val filtered = all
+            .filter { cache.isRead(it.id) == false }
             .filter { filterList.matches(it, cache) }
             .let { if (prefs.sortMode == "POINTS") it.sortedByDescending(Story::points) else it }
 

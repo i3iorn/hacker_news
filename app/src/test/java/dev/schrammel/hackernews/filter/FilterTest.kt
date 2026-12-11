@@ -274,5 +274,21 @@ class FilterReadTest {
         ))
         assertTrue(list.matches(story, tracker))
     }
+
+    @Test
+    fun url_regex_matches_matching_url() {
+        assertTrue(Filter.Condition(Field.URL, Operator.URL_REGEX, "https://.*").matches(story, null))
+    }
+
+    @Test
+    fun url_regex_does_not_match_non_matching_url() {
+        assertFalse(Filter.Condition(Field.URL, Operator.URL_REGEX, "https://news\\.com").matches(story, null))
+    }
+
+    @Test
+    fun url_regex_matches_empty_url_as_false() {
+        val noUrl = Story("2", "X", "", "u", 0, 0, null)
+        assertFalse(Filter.Condition(Field.URL, Operator.URL_REGEX, ".+").matches(noUrl, null))
+    }
 }
 
