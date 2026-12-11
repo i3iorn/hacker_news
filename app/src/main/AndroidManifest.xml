@@ -6,8 +6,10 @@
     <application
         android:name=".App"
         android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
         android:label="Hacker News"
         android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@drawable/ic_launcher"
         android:theme="@style/Theme.HackerNews">
         <activity
             android:name=".MainActivity"
