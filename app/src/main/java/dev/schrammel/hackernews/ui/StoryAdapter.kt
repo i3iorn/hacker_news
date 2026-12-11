@@ -1,5 +1,7 @@
 package dev.schrammel.hackernews.ui
 
+import android.content.Intent
+import android.net.Uri
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -35,6 +37,7 @@ class StoryAdapter : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
                 WRAP_CONTENT
             )
             setPadding(24, 16, 24, 16)
+            isClickable = true
         }
         val title = TextView(ctx).apply {
             textSize = 16f
@@ -61,6 +64,12 @@ class StoryAdapter : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
             append("${s.points} pts")
             if (s.author != null) append(" · ${s.author}")
             if (s.comments > 0) append(" · ${s.comments} comments")
+        }
+        val ctx = holder.itemView.context
+        holder.itemView.setOnClickListener {
+            s.url?.let { url ->
+                ctx.startActivity(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse(url) })
+            }
         }
     }
 }
