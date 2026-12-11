@@ -1,5 +1,6 @@
 package dev.schrammel.hackernews
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -48,6 +49,12 @@ class MainActivity : Activity() {
     private val unknownError = "unknown error"
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val sp = getSharedPreferences("hn_prefs", Context.MODE_PRIVATE)
+        val themeMode = PreferenceClamp.themeMode(sp.getString("theme_mode", PreferenceClamp.DEFAULT_THEME_MODE))
+        when (themeMode) {
+            "DARK" -> setTheme(R.style.Theme_HackerNews_Dark)
+            else -> setTheme(R.style.Theme_HackerNews_Light)
+        }
         super.onCreate(savedInstanceState)
         try {
             prefs = Preferences(this)
@@ -91,6 +98,7 @@ class MainActivity : Activity() {
         queryInput = EditText(this).apply {
             hint = "Search stories…"
             setText(prefs.query)
+            textSize = prefs.fontSize.toFloat()
         }
         val go = Button(this).apply { text = "Go"; setOnClickListener { loadStories() } }
         val settings = Button(this).apply { text = "Settings"; setOnClickListener { showSettings() } }
@@ -98,11 +106,13 @@ class MainActivity : Activity() {
         bar.addView(queryInput, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
         bar.addView(go)
         bar.addView(settings)
-        statusView = TextView(this).apply { textSize = 12f }
+        statusView = TextView(this).apply {
+            textSize = prefs.fontSize.toFloat()
+        }
         listView = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
         }
-        storyAdapter = StoryAdapter(cache, { _ -> loadStories() })
+        storyAdapter = StoryAdapter(cache, prefs.fontSize, { _ -> loadStories() })
         listView.adapter = storyAdapter
         root.addView(bar)
         root.addView(statusView)
@@ -115,14 +125,19 @@ class MainActivity : Activity() {
             prefs.minPoints,
             prefs.pageSize,
             prefs.cacheDurationMinutes,
-            prefs.cacheMaxSize
+            prefs.cacheMaxSize,
+            prefs.themeMode,
+            prefs.fontSize
         )
         SettingsDialog(this, snapshot) { updated ->
             prefs.minPoints = updated.minPoints
             prefs.pageSize = updated.pageSize
             prefs.cacheDurationMinutes = updated.cacheDurationMinutes
             prefs.cacheMaxSize = updated.cacheMaxSize
+            prefs.themeMode = updated.themeMode
+            prefs.fontSize = updated.fontSize
             cache.evict()
+            recreate()
             loadStories()
         }.show()
     }
@@ -176,11 +191,9 @@ class MainActivity : Activity() {
     }
 
     private fun publishStories(all: List<Story>) {
-        // Record every fetched story as seen in the cache.
         val now = System.currentTimeMillis()
         for (s in all) cache.recordSeen(s.id, now)
 
-        // Build the filter pipeline: min points + exclude read stories via IS_NOT_READ.
         val readFilter = FilterList(
             logic = Logic.AND,
             filters = mutableListOf(
@@ -197,7 +210,6 @@ class MainActivity : Activity() {
             try {
                 storyAdapter.submitList(filtered)
             } catch (_: Exception) {
-                // UI may be torn down; nothing more we can do safely.
             }
         }
     }

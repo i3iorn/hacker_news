@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import dev.schrammel.hackernews.App
 import dev.schrammel.hackernews.prefs.PreferenceClamp
@@ -21,7 +22,9 @@ class SettingsDialog(
         val minPoints: Int,
         val pageSize: Int,
         val cacheDurationMinutes: Int,
-        val cacheMaxSize: Int
+        val cacheMaxSize: Int,
+        val themeMode: String,
+        val fontSize: Int
     )
 
     private var isShowing = false
@@ -46,9 +49,39 @@ class SettingsDialog(
         container.addView(cacheDurationField)
         container.addView(label("Cache max size"))
         container.addView(cacheSizeField)
+
+        // Theme toggle
+        container.addView(label("Theme"))
+        val themeBtn = Button(context).apply {
+            text = current.themeMode
+            setOnClickListener {
+                val next = if (current.themeMode == "LIGHT") "DARK" else "LIGHT"
+                text = next
+            }
+        }
+        container.addView(themeBtn)
+
+        // Font size slider
+        val fontSizeLabel = label("Font size (sp): ${current.fontSize}")
+        container.addView(fontSizeLabel)
+        val fontSizeBar = SeekBar(context).apply {
+            max = PreferenceClamp.fontSize(40) - PreferenceClamp.fontSize(10)
+            progress = current.fontSize - 10
+        }
+        fontSizeBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                val size = progress + 10
+                fontSizeLabel.text = "Font size (sp): $size"
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        container.addView(fontSizeBar)
+
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(Button(context).apply { text = "Cancel"; setOnClickListener { dismiss() } })
-        row.addView(Button(context).apply { text = "OK"; setOnClickListener { save(minPointsField, pageSizeField, cacheDurationField, cacheSizeField) } })
+        row.addView(Button(context).apply { text = "OK"; setOnClickListener { save(minPointsField, pageSizeField, cacheDurationField, cacheSizeField, themeBtn, fontSizeBar) } })
         container.addView(row)
 
         // View Crash Log button
@@ -76,7 +109,9 @@ class SettingsDialog(
         minPointsField: EditText,
         pageSizeField: EditText,
         cacheDurationField: EditText,
-        cacheSizeField: EditText
+        cacheSizeField: EditText,
+        themeBtn: Button,
+        fontSizeBar: SeekBar
     ) {
         val minPoints = PreferenceClamp.minPoints(
             minPointsField.text.toString().toIntOrNull() ?: current.minPoints
@@ -90,7 +125,9 @@ class SettingsDialog(
         val cacheMaxSize = PreferenceClamp.cacheMaxSize(
             cacheSizeField.text.toString().toIntOrNull() ?: current.cacheMaxSize
         )
-        onSave(SettingsSnapshot(minPoints, pageSize, cacheDurationMinutes, cacheMaxSize))
+        val themeMode = themeBtn.text.toString()
+        val fontSize = fontSizeBar.progress + 10
+        onSave(SettingsSnapshot(minPoints, pageSize, cacheDurationMinutes, cacheMaxSize, themeMode, fontSize))
         dismiss()
     }
 

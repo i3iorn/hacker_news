@@ -16,6 +16,7 @@ private const val WRAP_CONTENT = -2
 
 class StoryAdapter(
     private val readTracker: ReadTracker? = null,
+    private val fontSize: Int = 16,
     private val onReadChanged: ((String) -> Unit)? = null
 ) : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
 
@@ -43,7 +44,6 @@ class StoryAdapter(
             isClickable = true
         }
         val title = TextView(ctx).apply {
-            textSize = 16f
             setTextColor(0xFF1A1A1A.toInt())
             layoutParams = LinearLayout.LayoutParams(
                 MATCH_PARENT,
@@ -51,7 +51,6 @@ class StoryAdapter(
             )
         }
         val meta = TextView(ctx).apply {
-            textSize = 12f
             gravity = Gravity.START
             setTextColor(0xFF666666.toInt())
         }
@@ -63,12 +62,14 @@ class StoryAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val s = getItem(position)
         holder.title.text = s.title
+        holder.title.textSize = fontSize.toFloat()
         holder.meta.text = buildString {
             append("${s.points} pts")
             if (s.author != null) append(" · ${s.author}")
             if (s.comments > 0) append(" · ${s.comments} comments")
             if (readTracker?.isRead(s.id) == true) append(" · READ")
         }
+        holder.meta.textSize = (fontSize - 4).coerceAtLeast(8).toFloat()
         val ctx = holder.itemView.context
         holder.itemView.setOnClickListener {
             s.url?.let { url ->

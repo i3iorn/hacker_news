@@ -29,17 +29,29 @@ class Preferences(context: Context) {
         get() = PreferenceClamp.cacheMaxSize(sp.getInt(KEY_CACHE_MAX_SIZE, DEFAULT_CACHE_MAX_SIZE))
         set(v) = sp.edit().putInt(KEY_CACHE_MAX_SIZE, PreferenceClamp.cacheMaxSize(v)).apply()
 
+    var themeMode: String
+        get() = PreferenceClamp.themeMode(sp.getString(KEY_THEME_MODE, DEFAULT_THEME_MODE))
+        set(v) = sp.edit().putString(KEY_THEME_MODE, PreferenceClamp.themeMode(v)).apply()
+
+    var fontSize: Int
+        get() = PreferenceClamp.fontSize(sp.getInt(KEY_FONT_SIZE, DEFAULT_FONT_SIZE))
+        set(v) = sp.edit().putInt(KEY_FONT_SIZE, PreferenceClamp.fontSize(v)).apply()
+
     companion object {
         const val DEFAULT_MIN_POINTS = 100
         const val DEFAULT_PAGE_SIZE = 30
         const val DEFAULT_SORT = "NEWEST"
         const val DEFAULT_CACHE_DURATION_MINUTES = 1440
         const val DEFAULT_CACHE_MAX_SIZE = 1000
+        const val DEFAULT_THEME_MODE = "LIGHT"
+        const val DEFAULT_FONT_SIZE = 16
         private const val KEY_MIN_POINTS = "min_points"
         private const val KEY_PAGE_SIZE = "page_size"
         private const val KEY_SORT = "sort_mode"
         private const val KEY_QUERY = "query"
         private const val KEY_CACHE_DURATION = "cache_duration_minutes"
         private const val KEY_CACHE_MAX_SIZE = "cache_max_size"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_FONT_SIZE = "font_size"
     }
 }

@@ -74,4 +74,19 @@ class PreferenceClampTest {
         assertEquals("", PreferenceClamp.query(null))
         assertEquals(100, PreferenceClamp.query("x".repeat(200)).length)
     }
+
+    @Test
+    fun themeMode_normalizesAndDefaults() {
+        assertEquals("LIGHT", PreferenceClamp.themeMode("light"))
+        assertEquals("DARK", PreferenceClamp.themeMode("DARK"))
+        assertEquals("LIGHT", PreferenceClamp.themeMode("garbage"))
+        assertEquals("LIGHT", PreferenceClamp.themeMode(null))
+    }
+
+    @Test
+    fun fontSize_clampsToRange() {
+        assertEquals(10, PreferenceClamp.fontSize(5))
+        assertEquals(32, PreferenceClamp.fontSize(999))
+        assertEquals(16, PreferenceClamp.fontSize(16))
+    }
 }
