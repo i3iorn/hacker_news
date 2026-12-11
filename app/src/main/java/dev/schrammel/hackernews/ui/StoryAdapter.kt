@@ -24,7 +24,7 @@ class StoryAdapter : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
         }
     }
 
-    class VH(val title: TextView, val meta: TextView) : RecyclerView.ViewHolder(title)
+    class VH(val container: LinearLayout, val title: TextView, val meta: TextView) : RecyclerView.ViewHolder(container)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val ctx = parent.context
@@ -51,7 +51,7 @@ class StoryAdapter : ListAdapter<Story, StoryAdapter.VH>(storyDiff) {
         }
         container.addView(title)
         container.addView(meta)
-        return VH(title, meta)
+        return VH(container, title, meta)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
